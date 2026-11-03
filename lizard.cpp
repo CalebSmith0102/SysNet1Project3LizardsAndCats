@@ -94,7 +94,9 @@ using namespace std;
 /*
  * Declare global variables here
  */
-
+sem_t cross_sem; // CS BT: semaphore to limit the number of lizard crossing at a time
+mutex::lock crossing_sago_to_monkey; // CS BT lock for unidirectional crossing
+mutex::lock crossing_monkey_to_sago; // CS BT lock for unidirectional crossing
 
 /**************************************************/
 /* Please leave these variables alone.  They are  */
@@ -363,6 +365,12 @@ void Lizard::sago2MonkeyGrassIsSafe()
 		cout << flush;
     }
 
+    //check unidirectional and wait if lizard are crossing monkey2sago
+    if(UNIDIRECTIONAL)
+      crossing_sago_to_monkey.wait(); // CS BT 
+
+    //check if it is safe to cross
+    cross_sem.wait()
 	
 
 
@@ -389,6 +397,10 @@ void Lizard::crossSago2MonkeyGrass()
       cout << flush;
     }
 
+    //if unidirectional and this is the first crossing
+    if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL) // CS BT check unidirectional
+      crossing_monkey_to_sago.; //CS BT lock other direction
+    
 	/*
 	 * One more crossing this way
 	 */
@@ -415,6 +427,13 @@ void Lizard::crossSago2MonkeyGrass()
      * That one seems to have made it
      */
     numCrossingSago2MonkeyGrass--;
+
+    //signal that another lizard can cross
+    cross_sem.signal(); // CS BT
+
+    //if unidirectional and lizards are not still crossing, allow other side to cross
+    if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL)
+      crossing_monkey_to_sago.;
 }
 
 

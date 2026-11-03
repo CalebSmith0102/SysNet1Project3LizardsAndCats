@@ -7,6 +7,7 @@ KEY
 [-] = started 
 [p] = pending testing
 [x] = completed
+-- notes
 
 [ ] Cat Threads
     [p] Run()
