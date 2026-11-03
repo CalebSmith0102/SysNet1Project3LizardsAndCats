@@ -1,9 +1,16 @@
 # SysNet1Project3LizardsAndCats
 
 **TO DO**
+
+KEY
+[ ] = incomplete
+[-] = started 
+[p] = pending testing
+[x] = completed
+
 [ ] Cat Threads
-    [ ] Run()
-    [ ] Wait()
+    [p] Run()
+    [p] Wait()
     [ ] catThread()
 
 [ ] Lizard Threads
@@ -13,7 +20,7 @@
     [ ] monkeyGrass2SagoIsSafe()
     [ ] crossMonkeyGrass2Sago()
     [ ] madeIt2Sago()
-    [ ] lizardThread(Lizard *aLizard)
+    [-] lizardThread(Lizard *aLizard)
 
 [ ] Main()
     [ ] Declare local variable

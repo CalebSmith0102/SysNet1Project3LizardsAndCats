@@ -139,6 +139,7 @@ class Cat {
 Cat::Cat (int id)
 {
 	_id = id;
+  _catThread = NULL; // CS BT
 }
 
 /**
@@ -160,7 +161,7 @@ int Cat::getId()
  void Cat::run() 
  {
 	 // launch the thread to simulate the cat's behavior	 
-	 
+	 _catThread = new thread ( catThread, this); // CS BT
  }
  
  /**
@@ -171,6 +172,8 @@ int Cat::getId()
  void Cat::wait()
  {
 	 // wait for the thread to terminate
+   if (_catThread != NULL) // CS BT
+	    _catThread->join(); // CS BT
  }
  
  
@@ -275,6 +278,7 @@ class Lizard {
 Lizard::Lizard (int id)
 {
 	_id = id;
+  _aLizard = NULL; // CS BT
 }
 
 /**
@@ -585,10 +589,19 @@ void Lizard::lizardThread(Lizard *aLizard)
        * are already completed - see the comments.
        */
 
+      //sleep for up to MAX_LIZARD_SLEEP seconds
+      aLizard->sleepNow();
 
-
-
-
+      //wait until it is safe to cross from the sago to the monkey grass
+      aLizard->sago2MonkeyGrassIsSafe(); // CS BT
+      //cross from the sago to the monkey grass in CROSS_SECONDS seconds
+      aLizard->crossSago2MonkeyGrass(); // CS BT
+      //eat in the monkey grass for up to MAX_LIZARD_EAT seconds
+      aLizard->eat(); // CS BT
+      //wait until it is safe to cross from the monkey grass to the sago
+      aLizard->monkeyGrass2SagoIsSafe(); // CS BT
+      //cross from the monkey grass to the sago in CROSS_SECONDS seconds
+      aLizard->crossMonkeyGrass2Sago();
 
 
 
@@ -669,6 +682,10 @@ int main(int argc, char **argv)
      * Create NUM_CATS cat threads
      */
 	 
+    vector<Cat*> allCats;               // CS BT
+    for (int i=0; i < NUM_CATS; i++) {  // CS BT
+      allCats.push_back(new Cat(i));    // CS BT
+    }                                   // CS BT
 
 	/*
 	 * Run NUM_LIZARDS and NUM_CATS threads
@@ -676,6 +693,10 @@ int main(int argc, char **argv)
     for (int i=0; i < NUM_LIZARDS; i++) {
         allLizards[i]->run();
     }
+
+    for (int i=0; i < NUM_CATS; i++) {  // CS BT
+      allCats[i]->run();                // CS BT
+    }                                   // CS BT
 
 	/*
      * Now let the world run for a while
