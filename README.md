@@ -7,12 +7,12 @@ KEY
 [-] = started \
 [p] = pending testing\
 [x] = completed\
--- notes\
+-- notes
 
 [ ] Cat Threads\
     [p] Run()\
     [p] Wait()\
-    [ ] catThread()\
+    [ ] catThread()
 
 [ ] Lizard Threads\
     [ ] sago2MonkeyGrassIsSafe()\
@@ -21,7 +21,7 @@ KEY
     [ ] monkeyGrass2SagoIsSafe()\
     [ ] crossMonkeyGrass2Sago()\
     [ ] madeIt2Sago()\
-    [-] lizardThread(Lizard *aLizard)\
+    [-] lizardThread(Lizard *aLizard)
 
 [ ] Main()\
     [ ] Declare local variable\
@@ -31,4 +31,4 @@ KEY
     [ ] Create cat threads\
     [ ] Wait for threads to terminate\
     [ ] Delete locks and semaphores\
-    [ ] Delete cats and lizards\
+    [ ] Delete cats and lizards
