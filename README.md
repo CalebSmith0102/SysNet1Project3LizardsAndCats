@@ -2,38 +2,31 @@
 
 **TO DO**
 
-KEY
-[ ] = incomplete
-[-] = started 
-[p] = pending testing
-[x] = completed
+KEY\
+[ ] = incomplete\
+[-] = started \
+[p] = pending testing\
+[x] = completed\
 -- notes
 
-[p] Cat Threads
-    [p] Run()
-    [p] Wait()
+[p] Cat Threads\
+    [p] Run()\
+    [p] Wait()\
     [p] catThread()
-        -- use locks to block access to shared data
 
-[p] Lizard Threads
-    [p] sago2MonkeyGrassIsSafe()
-        -- check unidirectional
-        -- check cross sem
-    [p] crossSago2MonkeyGrass()
-        -- use locks to block access to shared data
-    [p] madeIt2MonkeyGrass()
-    [p] monkeyGrass2SagoIsSafe()
-        -- check unidirectional
-        -- check cross sem
-    [p] crossMonkeyGrass2Sago()
-        -- use locks to block access to shared data
-    [p] madeIt2Sago()
+[p] Lizard Threads\
+    [p] sago2MonkeyGrassIsSafe()\
+    [p] crossSago2MonkeyGrass()\
+    [p] madeIt2MonkeyGrass()\
+    [p] monkeyGrass2SagoIsSafe()\
+    [p] crossMonkeyGrass2Sago()\
+    [p] madeIt2Sago()\
     [p] lizardThread(Lizard *aLizard)
 
-[ ] Main()
-    [ ] Declare local variables
-    [p] Initialize locks/semaphores
-    [p] Create cat threads
-    [ ] Wait for threads to terminate
-    [ ] Delete locks and semaphores
-    [ ] Delete cats and lizards
+[p] Main()\
+    [p] Declare local variable\
+    [p] Initialize locks/semaphores\
+    [p] Create cat threads\
+    [p] Wait for threads to terminate\
+    [p] Delete locks and semaphores\
+    [p] Delete cats and lizards
