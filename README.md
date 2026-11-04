@@ -9,26 +9,31 @@ KEY
 [x] = completed
 -- notes
 
-[ ] Cat Threads
+[p] Cat Threads
     [p] Run()
     [p] Wait()
-    [ ] catThread()
+    [p] catThread()
+        -- use locks to block access to shared data
 
-[ ] Lizard Threads
-    [ ] sago2MonkeyGrassIsSafe()
-    [ ] crossSago2MonkeyGrass()
-    [ ] madeIt2MonkeyGrass()
-    [ ] monkeyGrass2SagoIsSafe()
-    [ ] crossMonkeyGrass2Sago()
-    [ ] madeIt2Sago()
-    [-] lizardThread(Lizard *aLizard)
+[p] Lizard Threads
+    [p] sago2MonkeyGrassIsSafe()
+        -- check unidirectional
+        -- check cross sem
+    [p] crossSago2MonkeyGrass()
+        -- use locks to block access to shared data
+    [p] madeIt2MonkeyGrass()
+    [p] monkeyGrass2SagoIsSafe()
+        -- check unidirectional
+        -- check cross sem
+    [p] crossMonkeyGrass2Sago()
+        -- use locks to block access to shared data
+    [p] madeIt2Sago()
+    [p] lizardThread(Lizard *aLizard)
 
 [ ] Main()
-    [ ] Declare local variable
-    [ ] Initialize locks/semaphores
-        - list of semaphores
-            1. 
-    [ ] Create cat threads
+    [ ] Declare local variables
+    [p] Initialize locks/semaphores
+    [p] Create cat threads
     [ ] Wait for threads to terminate
     [ ] Delete locks and semaphores
     [ ] Delete cats and lizards

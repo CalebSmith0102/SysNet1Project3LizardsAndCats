@@ -25,6 +25,7 @@
 #include <thread>
 #include <mutex>
 #include <vector>
+#include <semaphore.h>
 
 
 using namespace std;
@@ -95,9 +96,10 @@ using namespace std;
  * Declare global variables here
  */
 sem_t cross_sem; // CS BT: semaphore to limit the number of lizard crossing at a time
-mutex::lock crossing_sago_to_monkey; // CS BT lock for unidirectional crossing
-mutex::lock crossing_monkey_to_sago; // CS BT lock for unidirectional crossing
-
+mutex crossing_sago_to_monkey; // CS BT lock for unidirectional crossing
+mutex crossing_monkey_to_sago; // CS BT lock for unidirectional crossing
+mutex access_2monkey_lock;     // CS BT lock for restricting access to sago2monkey counter
+mutex access_2sago_lock;       // CS BT lock for restricting access to monkey2sago counter
 /**************************************************/
 /* Please leave these variables alone.  They are  */
 /* used to check the proper functioning of your   */
@@ -233,7 +235,9 @@ void Cat::catThread (Cat *aCat)
 		aCat->sleepNow();
 
 
-
+    //block access to counter variables to check for too many lizards crossing
+    //access_2monkey_lock.lock();  // CS BT lock access to sago2monkey counter
+    //access_2sago_lock.lock();  // CS BT lock access to monkey2sago counter
 		/*
 	     * Check for too many lizards crossing
 	     */
@@ -242,6 +246,8 @@ void Cat::catThread (Cat *aCat)
 		  cout << "\tThe cats are happy - they have toys.\n";
 		  exit( -1 );
 		}
+    //access_2sago_lock.unlock();  // CS BT unlock access to monkey2sago counter
+    //access_2monkey_lock.unlock();  // CS BT unlock access to sago2monkey counter
     }
 }
 
@@ -367,10 +373,10 @@ void Lizard::sago2MonkeyGrassIsSafe()
 
     //check unidirectional and wait if lizard are crossing monkey2sago
     if(UNIDIRECTIONAL)
-      crossing_sago_to_monkey.wait(); // CS BT 
+      crossing_sago_to_monkey.lock(); // CS BT 
 
     //check if it is safe to cross
-    cross_sem.wait()
+    sem_wait(&cross_sem); // CS BT wait for a permit to cross
 	
 
 
@@ -399,12 +405,18 @@ void Lizard::crossSago2MonkeyGrass()
 
     //if unidirectional and this is the first crossing
     if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL) // CS BT check unidirectional
-      crossing_monkey_to_sago.; //CS BT lock other direction
+      crossing_monkey_to_sago.lock(); //CS BT lock other direction
     
+  //lock access to shared counter data
+  access_2monkey_lock.lock(); // CS BT lock access to sago2monkey counter
+
 	/*
 	 * One more crossing this way
 	 */
 	numCrossingSago2MonkeyGrass++;
+
+  //release access to shared counter data
+  access_2monkey_lock.unlock(); // CS BT unlock access to sago2monkey counter
 
 	/*
      * Check for lizards cross both ways
@@ -423,17 +435,21 @@ void Lizard::crossSago2MonkeyGrass()
      */
 	sleep( CROSS_SECONDS );
 
+  //lock access to shared counter data
+  access_2monkey_lock.lock(); // CS BT lock access to sago2monkey counter
     /*
      * That one seems to have made it
      */
     numCrossingSago2MonkeyGrass--;
 
-    //signal that another lizard can cross
-    cross_sem.signal(); // CS BT
+  //release access to shared counter data
+  access_2monkey_lock.unlock(); // CS BT unlock access to sago2monkey counter
+
+    
 
     //if unidirectional and lizards are not still crossing, allow other side to cross
     if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL)
-      crossing_monkey_to_sago.;
+      crossing_monkey_to_sago.unlock(); //CS BT unlock other direction
 }
 
 
@@ -453,7 +469,12 @@ void Lizard::madeIt2MonkeyGrass()
 		cout << flush;
     }
 
+    //signal that another lizard can cross
+    sem_post(&cross_sem); // CS BT
 
+    //unlock other side if no lizards crossing this way and unidirectional
+    if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL)
+      crossing_monkey_to_sago.unlock(); //CS BT unlock other direction
 
 
 
@@ -505,8 +526,11 @@ void Lizard::monkeyGrass2SagoIsSafe()
 		cout << flush;
     }
 
+    if(UNIDIRECTIONAL)
+      crossing_monkey_to_sago.lock(); // CS BT lock other direction
 
-
+    //check to see if it is safe to cross from monkey grass to sago
+    sem_wait(&cross_sem); // CS BT wait for it to be safe to cross
 
 
 	if (debug)
@@ -532,10 +556,19 @@ void Lizard::crossMonkeyGrass2Sago()
 		cout << flush;
     }
 
+    //check unidirectional and first crossing
+    if(UNIDIRECTIONAL && numCrossingMonkeyGrass2Sago == 0)
+      crossing_sago_to_monkey.lock(); // CS BT lock other direction
+
+    //block access to shared counter data
+    access_2sago_lock.lock(); // CS BT lock access to monkey2sago counter
+
     /*
      * One more crossing this way
      */
 	numCrossingMonkeyGrass2Sago++;
+
+    access_2sago_lock.unlock(); // CS BT unlock access to monkey2sago counter
 
   
     /*
@@ -554,10 +587,15 @@ void Lizard::crossMonkeyGrass2Sago()
      */
 	sleep( CROSS_SECONDS );
 
+  //block access to shared counter data
+  access_2sago_lock.lock(); // CS BT lock access to monkey2sago counter
+
 	/*
      * That one seems to have made it
      */
 	numCrossingMonkeyGrass2Sago--;
+
+  access_2sago_lock.unlock(); // CS BT unlock access to monkey2sago counter
 }
 
 
@@ -577,6 +615,13 @@ void Lizard::madeIt2Sago()
 		cout << "[" << _id << "] made the  monkey grass -> sago  crossing" << endl;
 		cout << flush;
     }
+
+    //signal that it is safe to cross
+    sem_post(&cross_sem); // CS BT signal crossing semaphore
+
+    //unlock other side if no lizards crossing this way and unidirectional
+    if(numCrossingMonkeyGrass2Sago == 0 && UNIDIRECTIONAL)
+      crossing_sago_to_monkey.unlock(); // CS BT unlock other direction
 }
 
 /**
@@ -615,31 +660,20 @@ void Lizard::lizardThread(Lizard *aLizard)
       aLizard->sago2MonkeyGrassIsSafe(); // CS BT
       //cross from the sago to the monkey grass in CROSS_SECONDS seconds
       aLizard->crossSago2MonkeyGrass(); // CS BT
+      //announce that it has made it across from the sago to the monkey grass
+      aLizard->madeIt2MonkeyGrass(); // CS BT
       //eat in the monkey grass for up to MAX_LIZARD_EAT seconds
       aLizard->eat(); // CS BT
       //wait until it is safe to cross from the monkey grass to the sago
       aLizard->monkeyGrass2SagoIsSafe(); // CS BT
       //cross from the monkey grass to the sago in CROSS_SECONDS seconds
-      aLizard->crossMonkeyGrass2Sago();
-
-
-
-
-
-
-
-
-
-
-
-
-
+      aLizard->crossMonkeyGrass2Sago();  // CS BT
+      //announce that it has made it across from the monkey grass to the sago
+      aLizard->madeIt2Sago(); // CS BT
     }
 
 }
  
-
-
 
 /*
  * main()
@@ -684,7 +718,8 @@ int main(int argc, char **argv)
 	/*
      * Initialize locks and/or semaphores
      */
-
+  
+     sem_init(&cross_sem, 0, MAX_LIZARD_CROSSING); // CS BT initialize crossing semaphore
 
 
 
@@ -733,7 +768,12 @@ int main(int argc, char **argv)
      * Wait until all threads terminate
      */
 
-
+    for(int i = 0; i < NUM_LIZARDS; i++) {  // CS BT wait for all lizard threads to terminate
+        allLizards[i]->wait();              // CS BT
+    }
+    for(int i = 0; i < NUM_CATS; i++) {  // CS BT wait for all cat threads to terminate
+        allCats[i]->wait();              // CS BT
+    }
 
 
 
@@ -741,6 +781,7 @@ int main(int argc, char **argv)
 	/*
      * Delete the locks and semaphores
      */
+    sem_destroy(&cross_sem); // CS BT destroy crossing semaphore
 	 
 	 
 	 
