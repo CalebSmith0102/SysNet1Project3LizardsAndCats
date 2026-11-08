@@ -7,9 +7,11 @@ KEY\
 [-] = started \
 [p] = pending testing\
 [x] = completed\
--- notes
+-- notes \
+## Important 
 [p] Need testing on UWF Linux Server\
 [How to run] ```make && ./lizard``` \
+## Finished
 [x] Cat Threads\
     [x] Run()\
     [x] Wait()\
