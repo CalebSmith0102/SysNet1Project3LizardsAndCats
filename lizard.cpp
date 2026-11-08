@@ -427,7 +427,6 @@ void Lizard::crossSago2MonkeyGrass()
           crossing_monkey_to_sago.unlock(); // CS BT unlock other direction
     } // CS BT
     
-    stateMutex.unlock(); // CS BT unlock state variables
   //lock access to shared counter data
   access_2monkey_lock.lock(); // CS BT lock access to sago2monkey counter
 
