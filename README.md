@@ -8,25 +8,26 @@ KEY\
 [p] = pending testing\
 [x] = completed\
 -- notes
+[p] Need testing on UWF Linux Server\
+[How to run] ```make && ./lizard``` \
+[x] Cat Threads\
+    [x] Run()\
+    [x] Wait()\
+    [x] catThread()
 
-[p] Cat Threads\
-    [p] Run()\
-    [p] Wait()\
-    [p] catThread()
+[x] Lizard Threads\
+    [x] sago2MonkeyGrassIsSafe()\
+    [x] crossSago2MonkeyGrass()\
+    [x] madeIt2MonkeyGrass()\
+    [x] monkeyGrass2SagoIsSafe()\
+    [x] crossMonkeyGrass2Sago()\
+    [x] madeIt2Sago()\
+    [x] lizardThread(Lizard *aLizard)
 
-[p] Lizard Threads\
-    [p] sago2MonkeyGrassIsSafe()\
-    [p] crossSago2MonkeyGrass()\
-    [p] madeIt2MonkeyGrass()\
-    [p] monkeyGrass2SagoIsSafe()\
-    [p] crossMonkeyGrass2Sago()\
-    [p] madeIt2Sago()\
-    [p] lizardThread(Lizard *aLizard)
-
-[p] Main()\
-    [p] Declare local variable\
-    [p] Initialize locks/semaphores\
-    [p] Create cat threads\
-    [p] Wait for threads to terminate\
-    [p] Delete locks and semaphores\
-    [p] Delete cats and lizards
+[x] Main()\
+    [x] Declare local variable\
+    [x] Initialize locks/semaphores\
+    [x] Create cat threads\
+    [x] Wait for threads to terminate\
+    [x] Delete locks and semaphores\
+    [x] Delete cats and lizards
