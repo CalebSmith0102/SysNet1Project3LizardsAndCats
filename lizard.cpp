@@ -26,6 +26,8 @@
 #include <mutex>
 #include <vector>
 #include <semaphore.h>
+#include <cerrno>
+#include <ctime>
 
 
 using namespace std;
@@ -48,13 +50,15 @@ using namespace std;
  * Leave it 0 to allow bidirectional travel
  */
 #define UNIDIRECTIONAL       0
-
+#if UNIDIRECTIONAL
+#error
+#endif
 /*
  * Set this to the number of seconds you want the lizard world to
  * be simulated.  
  * Try 30 for development and 120 for more thorough testing.
  */
-#define WORLDEND             30
+#define WORLDEND             180
 
 /*
  * Number of lizard threads to create
@@ -95,6 +99,10 @@ using namespace std;
 /*
  * Declare global variables here
  */
+mutex stateMutex; // CS BT mutex to protect shared state variables
+mutex runningMutex; // CS BT mutex to protect running variable
+int activeCrossings = 0; // CS BT counter for active crossings
+int peakCrossings = 0; // CS BT counter for peak crossings
 sem_t cross_sem; // CS BT: semaphore to limit the number of lizard crossing at a time
 mutex crossing_sago_to_monkey; // CS BT lock for unidirectional crossing
 mutex crossing_monkey_to_sago; // CS BT lock for unidirectional crossing
@@ -125,6 +133,7 @@ class Cat {
 	
 	public:
 		Cat (int id);
+      ~Cat() { delete _catThread; } // CS BT destructor to delete thread;
 		int getId();
 		void run();
 		void wait();
@@ -160,7 +169,7 @@ int Cat::getId()
 /**
  * Launches a cat thread.
  * 
- * Status: Incomplete - Make changes to this code.
+ * Status: complete - Make changes to this code.
  */
  void Cat::run() 
  {
@@ -171,7 +180,7 @@ int Cat::getId()
  /**
   * Waits for a cat to finish running.
   *
-  * Status: Incomplete - Make changes to this code.
+  * Status: complete - Make changes to this code.
   */
  void Cat::wait()
  {
@@ -219,7 +228,7 @@ void Cat::sleepNow()
   * 
   * @return - N/A
   *
-  * Status: Incomplete - Make changes as you see are necessary.
+  * Status: complete
   */
 void Cat::catThread (Cat *aCat)
 {
@@ -230,9 +239,13 @@ void Cat::catThread (Cat *aCat)
 		cout << flush;
     }
 
+    unique_lock<mutex> runningGuard(runningMutex); // CS BT lock running variable
+
 	while(running)
     {
+      runningGuard.unlock(); // CS BT unlock running variable
 		aCat->sleepNow();
+      stateMutex.lock(); // CS BT lock state variables
 
 
     //block access to counter variables to check for too many lizards crossing
@@ -248,6 +261,8 @@ void Cat::catThread (Cat *aCat)
 		}
     //access_2sago_lock.unlock();  // CS BT unlock access to monkey2sago counter
     //access_2monkey_lock.unlock();  // CS BT unlock access to sago2monkey counter
+    stateMutex.unlock(); // CS BT unlock state variables
+    runningGuard.lock(); // CS BT lock running variable
     }
 }
 
@@ -259,6 +274,7 @@ class Lizard {
 
 	public:
 		Lizard(int id);
+      ~Lizard() { delete _aLizard; } // CS BT destructor to delete thread;
 		int getId();
         void run();
         void wait();
@@ -361,7 +377,7 @@ void Lizard::sleepNow()
  * to the monkey grass.   Should use some synchronization 
  * facilities (lock/semaphore) here.
  *
- * Status: Incomplete - Make changes as you see are necessary.
+ * Status: complete
  */
 void Lizard::sago2MonkeyGrassIsSafe()
 {
@@ -393,10 +409,12 @@ void Lizard::sago2MonkeyGrassIsSafe()
  * Delays for 1 second to simulate crossing from the sago to
  * the monkey grass. 
  *
- * Status: Incomplete - Make changes as you see are necessary.
+ * Status: complete
  */
 void Lizard::crossSago2MonkeyGrass()
 {
+  stateMutex.lock(); // CS BT lock state variables
+
 	if (debug)
     {
       cout << "[" << _id << "] crossing  sago -> monkey grass" << endl;
@@ -404,9 +422,12 @@ void Lizard::crossSago2MonkeyGrass()
     }
 
     //if unidirectional and this is the first crossing
-    if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL) // CS BT check unidirectional
-      crossing_monkey_to_sago.lock(); //CS BT lock other direction
+      if (numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL)
+    { // CS BT
+          crossing_monkey_to_sago.unlock(); // CS BT unlock other direction
+    } // CS BT
     
+    stateMutex.unlock(); // CS BT unlock state variables
   //lock access to shared counter data
   access_2monkey_lock.lock(); // CS BT lock access to sago2monkey counter
 
@@ -433,7 +454,14 @@ void Lizard::crossSago2MonkeyGrass()
 	/*
      * It takes a while to cross, so simulate it
      */
+    ++activeCrossings;
+    if(activeCrossings > peakCrossings) peakCrossings = activeCrossings;
+    if(debug) cout << "Crossing total: " << activeCrossings << endl;
+    stateMutex.unlock(); // CS BT unlock state variables
+    
 	sleep( CROSS_SECONDS );
+    stateMutex.lock(); // CS BT lock state variables
+    --activeCrossings;
 
   //lock access to shared counter data
   access_2monkey_lock.lock(); // CS BT lock access to sago2monkey counter
@@ -445,21 +473,24 @@ void Lizard::crossSago2MonkeyGrass()
   //release access to shared counter data
   access_2monkey_lock.unlock(); // CS BT unlock access to sago2monkey counter
 
-    
 
     //if unidirectional and lizards are not still crossing, allow other side to cross
-    if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL)
-      crossing_monkey_to_sago.unlock(); //CS BT unlock other direction
+        if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL)
+    { // CS BT
+        crossing_monkey_to_sago.unlock(); // CS BT unlock other direction
+    } // CS BT
+    stateMutex.unlock(); // CS BT unlock state variables
 }
 
 
 /**
  * Tells others they can go now
  *
- * Status: Incomplete - Make changes as you see are necessary.
+ * Status: complete
  */
 void Lizard::madeIt2MonkeyGrass()
 {
+  lock_guard<mutex> lock(stateMutex); // CS BT lock state variables
 	/*
      * Whew, made it across
      */
@@ -516,7 +547,7 @@ void Lizard::eat()
  * grass to the sago.   Should use some synchronization 
  * facilities (lock/semaphore) here.
  *
- * Status: Incomplete - Make changes as you see are necessary.
+ * Status: Complete - No need to change any of this code.
  */
 void Lizard::monkeyGrass2SagoIsSafe()
 {
@@ -546,10 +577,12 @@ void Lizard::monkeyGrass2SagoIsSafe()
  * Delays for 1 second to simulate crossing from the monkey
  * grass to the sago. 
  *
- * Status: Incomplete - Make changes as you see are necessary.
+ * Status: complete
  */
 void Lizard::crossMonkeyGrass2Sago()
 {
+    stateMutex.lock(); // CS BT lock state variables 
+  
 	if (debug)
     {
 		cout << "[" << _id << "] crossing  monkey grass -> sago" << endl;
@@ -585,7 +618,14 @@ void Lizard::crossMonkeyGrass2Sago()
 	/*
      * It takes a while to cross, so simulate it
      */
+    ++activeCrossings;
+    if(activeCrossings > peakCrossings) peakCrossings = activeCrossings;
+    if(debug) cout << "Crossing total: " << activeCrossings << endl;
+    stateMutex.unlock(); // CS BT unlock state variables
 	sleep( CROSS_SECONDS );
+    stateMutex.lock(); // CS BT lock state variables
+    --activeCrossings;
+
 
   //block access to shared counter data
   access_2sago_lock.lock(); // CS BT lock access to monkey2sago counter
@@ -596,6 +636,7 @@ void Lizard::crossMonkeyGrass2Sago()
 	numCrossingMonkeyGrass2Sago--;
 
   access_2sago_lock.unlock(); // CS BT unlock access to monkey2sago counter
+    stateMutex.unlock(); // CS BT unlock state variables
 }
 
 
@@ -603,10 +644,11 @@ void Lizard::crossMonkeyGrass2Sago()
  *
  * Tells others they can go now
  *
- * Status: Incomplete - Make changes as you see are necessary.
+ * Status: complete
  */
 void Lizard::madeIt2Sago()
 {
+  lock_guard<mutex> guard(stateMutex); // CS BT lock state variables
 	/*
      * Whew, made it across
      */
@@ -633,7 +675,7 @@ void Lizard::madeIt2Sago()
   *
   * @return N/A
   
-  * Status: Incomplete - Make changes as you see are necessary.
+  * Status: complete
   */
 void Lizard::lizardThread(Lizard *aLizard)
 {	
@@ -643,8 +685,10 @@ void Lizard::lizardThread(Lizard *aLizard)
       cout << flush;
     }
 
+    unique_lock<mutex> runningGuard(runningMutex); // CS BT lock running variable
 	while(running)
     {
+      runningGuard.unlock(); // CS BT unlock running variable
       /* 
        * Follow the algorithm given in the assignment
        * using calls to the functions declared above.
@@ -670,6 +714,7 @@ void Lizard::lizardThread(Lizard *aLizard)
       aLizard->crossMonkeyGrass2Sago();  // CS BT
       //announce that it has made it across from the monkey grass to the sago
       aLizard->madeIt2Sago(); // CS BT
+      runningGuard.lock(); // CS BT lock running variable
     }
 
 }
@@ -681,7 +726,7 @@ void Lizard::lizardThread(Lizard *aLizard)
  * Should initialize variables, locks, semaphores, etc.
  * Should start the cat thread and the lizard threads
  * Should block until all threads have terminated
- * Status: Incomplete - Make changes to this code.
+ * Status: complete
  */
 int main(int argc, char **argv)
 {
@@ -761,7 +806,9 @@ int main(int argc, char **argv)
 	/*
      * That's it - the end of the world
      */
+    runningMutex.lock(); // CS BT lock running variable
 	running = 0;
+    runningMutex.unlock(); // CS BT unlock running variable
 
 
     /*
@@ -795,6 +842,11 @@ int main(int argc, char **argv)
 	/*
      * Exit happily
      */
+
+  for(Lizard* lizard : allLizards) delete lizard;
+	for(Cat* cat : allCats) delete cat;
+  cout << "max lizard crossings: " << peakCrossings << endl; // CS BT print peak crossings
+  cout << "final lizard crossings: " << activeCrossings << endl; // CS BT print final crossings
 	return 0;
 }
 
