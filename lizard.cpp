@@ -423,7 +423,7 @@ void Lizard::crossSago2MonkeyGrass()
 
     //if unidirectional and this is the first crossing
       if (numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL)
-    { // CS BT
+    { // CS BT check unidirectional
           crossing_monkey_to_sago.unlock(); // CS BT unlock other direction
     } // CS BT
     
@@ -455,13 +455,13 @@ void Lizard::crossSago2MonkeyGrass()
      * It takes a while to cross, so simulate it
      */
     ++activeCrossings;
-    if(activeCrossings > peakCrossings) peakCrossings = activeCrossings;
-    if(debug) cout << "Crossing total: " << activeCrossings << endl;
+    if(activeCrossings > peakCrossings) peakCrossings = activeCrossings; // CS BT update peak crossings
+    if(debug) cout << "Crossing total: " << activeCrossings << endl; // CS BT 
     stateMutex.unlock(); // CS BT unlock state variables
     
 	sleep( CROSS_SECONDS );
     stateMutex.lock(); // CS BT lock state variables
-    --activeCrossings;
+    --activeCrossings; // CS BT decrement active crossings
 
   //lock access to shared counter data
   access_2monkey_lock.lock(); // CS BT lock access to sago2monkey counter
@@ -475,8 +475,8 @@ void Lizard::crossSago2MonkeyGrass()
 
 
     //if unidirectional and lizards are not still crossing, allow other side to cross
-        if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL)
-    { // CS BT
+        if(numCrossingSago2MonkeyGrass == 0 && UNIDIRECTIONAL) //check unidirectional and no lizards crossing this way
+    { // CS BT 
         crossing_monkey_to_sago.unlock(); // CS BT unlock other direction
     } // CS BT
     stateMutex.unlock(); // CS BT unlock state variables
@@ -619,12 +619,12 @@ void Lizard::crossMonkeyGrass2Sago()
      * It takes a while to cross, so simulate it
      */
     ++activeCrossings;
-    if(activeCrossings > peakCrossings) peakCrossings = activeCrossings;
-    if(debug) cout << "Crossing total: " << activeCrossings << endl;
+    if(activeCrossings > peakCrossings) peakCrossings = activeCrossings; // CS BT update peak crossings
+    if(debug) cout << "Crossing total: " << activeCrossings << endl; // CS BT 
     stateMutex.unlock(); // CS BT unlock state variables
 	sleep( CROSS_SECONDS );
     stateMutex.lock(); // CS BT lock state variables
-    --activeCrossings;
+    --activeCrossings; // CS BT decrement active crossings
 
 
   //block access to shared counter data
@@ -835,8 +835,8 @@ int main(int argc, char **argv)
 	/*
 	 * Delete all cat and lizard objects
 	 */
-  for(Lizard* lizard : allLizards) delete lizard;
-	for(Cat* cat : allCats) delete cat;
+  for(Lizard* lizard : allLizards) delete lizard; // CS BT delete lizard objects
+	for(Cat* cat : allCats) delete cat; // CS BT delete cat objects
 
 
 
@@ -844,7 +844,7 @@ int main(int argc, char **argv)
      * Exit happily
      */
   cout << "max lizard crossings: " << peakCrossings << endl; // CS BT print peak crossings
-  cout << "final lizard crossings: " << activeCrossings << endl; // CS BT print final crossings
+  cout << "Lizards still crossing (fail): " << activeCrossings << endl; // CS BT print final crossings
 	return 0;
 }
 
