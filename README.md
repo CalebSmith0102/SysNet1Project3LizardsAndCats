@@ -10,7 +10,7 @@ KEY\
 -- notes \
 ## Important 
 [p] Need testing on UWF Linux Server\
-[How to run] ```make && ./lizard``` \
+[How to run] ```make && ./lizard```
 ## Finished
 [x] Cat Threads\
     [x] Run()\
