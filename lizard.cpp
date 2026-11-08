@@ -835,16 +835,14 @@ int main(int argc, char **argv)
 	/*
 	 * Delete all cat and lizard objects
 	 */
- 
+  for(Lizard* lizard : allLizards) delete lizard;
+	for(Cat* cat : allCats) delete cat;
 
 
 
 	/*
      * Exit happily
      */
-
-  for(Lizard* lizard : allLizards) delete lizard;
-	for(Cat* cat : allCats) delete cat;
   cout << "max lizard crossings: " << peakCrossings << endl; // CS BT print peak crossings
   cout << "final lizard crossings: " << activeCrossings << endl; // CS BT print final crossings
 	return 0;

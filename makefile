@@ -1,9 +1,11 @@
-CFLAGS = -g -Wall
-COMPILER = g++
+CXX = g++
+CXXFLAGS = -g -Wall -std=c++11 -pthread
+
+.PHONY: all clean
+all: lizard
 
 lizard: lizard.cpp
-	$(COMPILER) $(CFLAGS) -o lizard lizard.cpp
+	$(CXX) $(CXXFLAGS) lizard.cpp -o lizard
 
 clean:
-	rm -f lizard
-	rm -f *.o
+	rm -f lizard *.o
